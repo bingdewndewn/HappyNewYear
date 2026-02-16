@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>辞旧迎新 龙马精神</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", 微软雅黑, sans-serif;
+            /* 核心修改：替换为#FF4066到#FFF16A的135°线性渐变 */
+            background: linear-gradient(135deg, #FF4066, #FFF16A);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 信封容器样式 */
+        .envelope-container {
+            text-align: center;
+            transition: all 0.8s ease;
+            /* 给容器加定位，确保毛玻璃按钮的backdrop-filter生效（可选优化） */
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 信封样式 */
+        .envelope {
+            width: 400px;
+            height: 280px;
+            background-color: #e63946;
+            position: relative;
+            margin: 0 auto 40px;
+            border-radius: 8px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            transform-style: preserve-3d;
+            transform: perspective(1000px) rotateY(0deg);
+            animation: envelopeFloat 3s ease-in-out infinite;
+        }
+
+        /* 信封盖样式 */
+        .envelope::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background-color: #d62828;
+            clip-path: polygon(0 0, 50% 50%, 100% 0);
+            border-radius: 8px 8px 0 0;
+        }
+
+        /* 新年祝福语样式 */
+        .new-year-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 28px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        /* 按钮样式（适配新渐变背景） */
+        .enter-btn {
+            padding: 15px 40px;
+            font-size: 20px;
+            background-color: #ffb703;
+            color: #d62828;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 183, 3, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .enter-btn:hover {
+            background-color: #fb8500;
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(251, 133, 0, 0.5);
+        }
+
+        /* 烟花画布样式（适配新渐变背景） */
+        #fireworksCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 调整烟花画布背景，与新渐变协调且不遮挡烟花效果 */
+            background: linear-gradient(135deg, rgba(255, 64, 102, 0.85), rgba(255, 241, 106, 0.85));
+            display: none;
+            z-index: 0;
+        }
+
+        /* 信封浮动动画 */
+        @keyframes envelopeFloat {
+            0%, 100% { transform: perspective(1000px) rotateY(0deg) translateY(0); }
+            50% { transform: perspective(1000px) rotateY(5deg) translateY(-10px); }
+        }
+
+        /* 隐藏元素 */
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 信封容器 -->
+    <div class="envelope-container" id="envelopeContainer">
+        <div class="envelope">
+            <div class="new-year-text">辞旧迎新，龙马精神</div>
+        </div>
+        <button class="enter-btn" id="enterBtn">点击进入新年</button>
+    </div>
+
+    <!-- 烟花画布 -->
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- 音频元素（隐藏） -->
+    <audio id="newYearAudio" preload="none">
+        <!-- 请将下面的路径替换为你的MP3文件路径 -->
+        <source src="【Playlist】古风纯音歌单｜新春踏歌来🧨年夜饭时的BGM🍜｜治愈｜古风｜工作｜学习｜纯音乐｜专注.mp3" type="audio/mpeg">
+        你的浏览器不支持音频播放
+    </audio>
+
+    <script>
+        // 获取DOM元素
+        const envelopeContainer = document.getElementById('envelopeContainer');
+        const enterBtn = document.getElementById('enterBtn');
+        const fireworksCanvas = document.getElementById('fireworksCanvas');
+        const newYearAudio = document.getElementById('newYearAudio');
+        const ctx = fireworksCanvas.getContext('2d');
+
+        // ========== 新增：监听页面关闭/刷新事件 ==========
+        window.addEventListener('beforeunload', function(e) {
+            // 取消默认行为（浏览器标准要求）
+            e.preventDefault();
+            // Chrome浏览器需要显式设置returnValue
+            e.returnValue = '';
+            // 自定义提示文本（不同浏览器可能会统一替换为自身默认提示，但核心信息会展示）
+            const tipMessage = '若关闭此页面，背景音乐将停止播放，确定要关闭吗？';
+            return tipMessage;
+        });
+
+        // 设置画布尺寸
+        function resizeCanvas() {
+            fireworksCanvas.width = window.innerWidth;
+            fireworksCanvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // 音频播放函数（处理兼容性）
+        function playAudio() {
+            // 替换为你的MP3文件路径
+            // newYearAudio.src = "你的新年音乐.mp3"; // 取消注释并填写路径
+            
+            // 播放音频（处理浏览器自动播放策略）
+            newYearAudio.play().catch(error => {
+                console.log('音频自动播放失败，请手动点击页面触发:', error);
+                // 备用方案：点击画布触发播放
+                document.addEventListener('click', () => {
+                    newYearAudio.play();
+                }, { once: true });
+            });
+        }
+
+        // 烟花粒子类
+        class FireworkParticle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.speed = Math.random() * 4 + 2;
+                this.angle = Math.random() * Math.PI * 2;
+                this.gravity = 0.05;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.01 + 0.005;
+                this.color = color;
+            }
+
+            update() {
+                // 加入重力效果
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                // 粒子淡出
+                this.alpha -= this.decay;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 烟花数组
+        let fireworks = [];
+        let animationId;
+
+        // 创建烟花
+        function createFirework() {
+            // 随机颜色（适配新渐变背景，增加对比色）
+            const colors = ['#ff0040', '#ffd000', '#ffffff', '#0099ff', '#ff66ff'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            // 随机位置（画布中心附近）
+            const x = window.innerWidth / 2 + (Math.random() - 0.5) * 200;
+            const y = window.innerHeight / 2 + (Math.random() - 0.5) * 200;
+            
+            // 创建100个粒子
+            for (let i = 0; i < 100; i++) {
+                fireworks.push(new FireworkParticle(x, y, color));
+            }
+        }
+
+        // 动画循环
+        function animateFireworks() {
+            // 半透明背景，实现拖影效果
+            ctx.fillStyle = 'rgba(255, 64, 102, 0.05)';
+            ctx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+            
+            // 更新和绘制所有粒子
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const particle = fireworks[i];
+                particle.update();
+                particle.draw();
+
+                // 移除透明度为0的粒子
+                if (particle.alpha <= 0) {
+                    fireworks.splice(i, 1);
+                }
+            }
+
+            animationId = requestAnimationFrame(animateFireworks);
+        }
+
+        // 按钮点击事件
+        enterBtn.addEventListener('click', () => {
+            // 1. 隐藏信封容器
+            envelopeContainer.classList.add('hidden');
+            
+            // 2. 显示烟花画布
+            fireworksCanvas.style.display = 'block';
+            
+            // 3. 播放新年音乐
+            playAudio();
+            
+            // 4. 开始烟花动画
+            createFirework();
+            animateFireworks();
+            
+            // 每隔500ms创建新烟花
+            const fireworkInterval = setInterval(createFirework, 500);
+            
+            // 5. 3秒后新建标签页打开目标页面（核心修改）
+            setTimeout(() => {
+                // 清除动画和定时器
+                cancelAnimationFrame(animationId);
+                clearInterval(fireworkInterval);
+                
+                // 新建标签页打开页面（替换为你的目标页面URL）
+                window.open("NewYear.html", "_blank"); 
+            }, 3000); // 3秒后打开新标签页，可根据需要调整
+        });
+    </script>
+</body>
+</html>
